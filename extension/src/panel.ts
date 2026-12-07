@@ -32,7 +32,8 @@ export const PANEL_CSS = `
 .box { width: 250px; background: rgba(255,255,255,.94); color: #1c1e21; border: 1px solid rgba(0,0,0,.12);
   border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.25); padding: 8px 12px 10px; }
 @media (prefers-color-scheme: dark) { .box { background: rgba(28,30,34,.94); color: #e7e9ee; border-color: rgba(255,255,255,.14); } }
-.head { display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+.head { display: flex; justify-content: space-between; align-items: center; cursor: grab; touch-action: none; user-select: none; }
+.head:active { cursor: grabbing; }
 .title { font-weight: 650; }
 .body { display: block; }
 .collapsed { width: auto; }

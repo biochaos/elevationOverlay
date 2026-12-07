@@ -9,7 +9,6 @@ const IMG_SRC = 'elevband-img';
 const IMG_LAYER = 'elevband-img-layer';
 const GEO_SRC = 'elevband-geo';
 const CIRCLE_LAYER = 'elevband-circle';
-const CENTER_LAYER = 'elevband-center';
 const STORE = 'elevband-settings';
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
@@ -26,10 +25,12 @@ interface Settings {
   opacity: number;
   provider: string;
   collapsed: boolean;
+  /** panel position [left, top] in px relative to the visible map area */
+  pos: [number, number] | null;
 }
 const DEFAULTS: Settings = {
   on: true, minM: 500, maxM: 1000, unit: 'm', rUnit: 'km', radiusM: 25000, radiusOn: false,
-  center: null, color: '#e8312f', opacity: 0.55, provider: 'mapterhorn', collapsed: true,
+  center: null, color: '#e8312f', opacity: 0.55, provider: 'mapterhorn', collapsed: true, pos: null,
 };
 
 let st: Settings = { ...DEFAULTS };
@@ -81,12 +82,7 @@ function ensureLayers(m: MlMap): boolean {
     }
     if (!m.getSource(GEO_SRC)) m.addSource(GEO_SRC, { type: 'geojson', data: emptyGeo() });
     if (!m.getLayer(CIRCLE_LAYER)) {
-      m.addLayer({ id: CIRCLE_LAYER, type: 'line', source: GEO_SRC, filter: ['==', '$type', 'LineString'],
-        paint: { 'line-color': '#222', 'line-width': 2, 'line-dasharray': [3, 2] } });
-    }
-    if (!m.getLayer(CENTER_LAYER)) {
-      m.addLayer({ id: CENTER_LAYER, type: 'circle', source: GEO_SRC, filter: ['==', '$type', 'Point'],
-        paint: { 'circle-radius': 7, 'circle-color': '#e8312f', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
+      m.addLayer({ id: CIRCLE_LAYER, type: 'line', source: GEO_SRC, paint: { 'line-color': '#222', 'line-width': 2, 'line-dasharray': [3, 2] } });
     }
     return true;
   } catch {
@@ -100,11 +96,8 @@ function updateGeo(m: MlMap) {
   const src = m.getSource(GEO_SRC);
   if (!src) return;
   const features: unknown[] = [];
-  if (st.on && st.center) {
-    features.push({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [st.center[1], st.center[0]] } });
-    if (st.radiusOn) {
-      features.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: circlePolygon(st.center[0], st.center[1], st.radiusM) } });
-    }
+  if (st.on && st.center && st.radiusOn) {
+    features.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: circlePolygon(st.center[0], st.center[1], st.radiusM) } });
   }
   src.setData({ type: 'FeatureCollection', features });
 }
@@ -228,6 +221,18 @@ function visibleCenter(m: MlMap): { lat: number; lng: number } {
   return m.unproject([r.left + r.width / 2 - c.left, r.top + r.height / 2 - c.top]);
 }
 
+/** Move the panel, keeping it inside the visible map area; optionally persist the position. */
+function placePanel(left: number, top: number, persist: boolean) {
+  if (!host) return;
+  const parent = host.parentElement;
+  const maxL = parent ? Math.max(0, parent.clientWidth - host.offsetWidth) : left;
+  const maxT = parent ? Math.max(0, parent.clientHeight - host.offsetHeight) : top;
+  const l = Math.min(Math.max(0, left), maxL), t = Math.min(Math.max(0, top), maxT);
+  host.style.left = l + 'px';
+  host.style.top = t + 'px';
+  if (persist) { st.pos = [l, t]; save(); }
+}
+
 function mountPanel(m: MlMap) {
   const container = m.getContainer();
   // The map element spans the whole window and the app's sidebars overlay it; the
@@ -238,6 +243,7 @@ function mountPanel(m: MlMap) {
   host = document.createElement('div');
   host.id = 'elevband-host';
   host.style.cssText = 'position:absolute;top:46px;left:10px;z-index:20;';
+  placePanel(st.pos?.[0] ?? 10, st.pos?.[1] ?? 46, false);
   root = host.attachShadow({ mode: 'open' });
   root.innerHTML = `<style>${PANEL_CSS}</style>${PANEL_HTML}`;
   parent.appendChild(host);
@@ -245,7 +251,28 @@ function mountPanel(m: MlMap) {
   for (const t of ['mousedown', 'dblclick', 'wheel', 'touchstart', 'pointerdown', 'click']) host.addEventListener(t, (e) => e.stopPropagation());
 
   for (const p of PROVIDERS) (q('provider') as HTMLSelectElement).add(new Option(p.name, p.id));
-  q('head').addEventListener('click', (e) => {
+  // title bar: drag to move, click (without moving) to collapse/expand
+  const head = q('head');
+  let drag: { sx: number; sy: number; ox: number; oy: number; moved: boolean } | null = null;
+  let justDragged = false;
+  head.addEventListener('pointerdown', (e: PointerEvent) => {
+    if ((e.target as HTMLElement).closest('label') || e.button !== 0) return;
+    drag = { sx: e.clientX, sy: e.clientY, ox: host!.offsetLeft, oy: host!.offsetTop, moved: false };
+    head.setPointerCapture(e.pointerId);
+  });
+  head.addEventListener('pointermove', (e: PointerEvent) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+    drag.moved = true;
+    placePanel(drag.ox + dx, drag.oy + dy, false);
+  });
+  head.addEventListener('pointerup', () => {
+    if (drag?.moved) { justDragged = true; placePanel(host!.offsetLeft, host!.offsetTop, true); }
+    drag = null;
+  });
+  head.addEventListener('click', (e) => {
+    if (justDragged) { justDragged = false; return; }
     if ((e.target as HTMLElement).closest('label')) return;
     change(() => { st.collapsed = !st.collapsed; });
   });
@@ -313,6 +340,7 @@ function tick() {
   if (!el) return;
   if (map && map.getContainer() === el && el.isConnected) {
     if (host && !host.isConnected) mountPanel(map);
+    else if (host) placePanel(host.offsetLeft, host.offsetTop, false); // re-clamp after window resizes
     return;
   }
   const m = findMap(el);
