@@ -6,6 +6,8 @@
 
 ![Elevation band overlay with a radius limit](docs/screenshots/04-webapp.png)
 
+**Live demo: <https://biochaos.github.io/elevationOverlay/>**
+
 Highlights every area of the map within an elevation band, optionally limited to a radius around a chosen point.
 Fully client-side (Leaflet + TypeScript + Vite): elevation tiles are decoded in the browser, so nothing is precomputed.
 
