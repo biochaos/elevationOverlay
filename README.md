@@ -1,0 +1,39 @@
+# myElevation
+
+Highlights every area of the map within an elevation band, optionally limited to a radius around a chosen point.
+Fully client-side (Leaflet + TypeScript + Vite): elevation tiles are decoded in the browser, so nothing is precomputed.
+
+## Run
+```
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # static site in dist/
+```
+
+## Features
+- Drag/zoom map; min/max elevation (m or ft); radius (km or mi) around a center
+- "Set center…" then click the map (marker is draggable); "My location"; place search
+- Elevation readout under the cursor
+- Whole view (band, center, radius, colors, base map) is stored in the URL hash — use "Copy link"
+
+## Data
+- Default: [Mapterhorn](https://mapterhorn.com) terrain tiles (global 30 m, up to 0.25–1 m where open lidar exists)
+- Alternative: AWS/Mapzen Terrain Tiles (~30 m)
+Providers live in `src/lib/elevation.ts`; add one by giving a URL template (Terrarium-encoded tiles).
+
+## RideWithGPS extension (`extension/`)
+Adds the same elevation-band overlay (with radius + click-to-set-center) to the RideWithGPS route planner / route pages.
+```
+npm run build:ext          # writes extension/content.js
+```
+Then in Chrome/Edge: `chrome://extensions` -> Developer mode -> **Load unpacked** -> select the `extension/` folder.
+Open <https://ridewithgps.com/routes/new>; an "Elevation band" panel appears at the top-left of the map (click its title to expand).
+
+How it works: RWGPS draws with MapLibre GL. A content script (page context) finds the live map instance through React internals,
+adds an image source/layer (under the labels, above the base map) and re-renders it from the elevation tiles on every pan/zoom.
+Settings persist in `localStorage`. While "Set center..." is active, map clicks are intercepted so no route point is added.
+Because it relies on RWGPS page internals (React fiber lookup, a `_mapCol_` CSS-module class for panel placement) it may need
+updating if they change their front end. Shared code lives in `src/lib/` (`elevation.ts`, `region.ts`).
+
+## Deploy (GitHub Pages)
+Push to `main` on GitHub, set Settings → Pages → Source: "GitHub Actions". `.github/workflows/deploy.yml` does the rest.
