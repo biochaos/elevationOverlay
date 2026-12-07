@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Elevation Band for RideWithGPS",
+  "name": "Elevation Band Overlay (for RWGPS)",
   "version": "0.1.0",
-  "description": "Highlights areas within an elevation band (and optional radius) on the RideWithGPS map.",
+  "description": "Highlights terrain within an elevation band (and optional radius) on the RideWithGPS map. Unofficial.",
   "minimum_chrome_version": "111",
   "homepage_url": "https://github.com/biochaos/elevationOverlay",
   "icons": {

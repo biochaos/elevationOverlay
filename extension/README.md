@@ -1,4 +1,4 @@
-# Elevation Band for RideWithGPS
+# Elevation Band Overlay (for RWGPS)
 
 *Unofficial - not affiliated with or endorsed by RideWithGPS.*
 
