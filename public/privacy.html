@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy &ndash; Elevation Band</title>
+<style>
+  body { font: 16px/1.6 system-ui, -apple-system, 'Segoe UI', sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; color: #1c1e21; }
+  @media (prefers-color-scheme: dark) { body { background: #16181c; color: #e7e9ee; } a { color: #7fb0ff; } }
+  h1 { font-size: 1.6rem; } h2 { font-size: 1.15rem; margin-top: 2rem; }
+  code { background: rgba(127,127,127,.18); padding: 0 .3em; border-radius: 4px; }
+  .muted { color: #6b7280; }
+</style>
+</head>
+<body>
+<h1>Privacy policy</h1>
+<p class="muted">Applies to the <b>Elevation Band web app</b> (<a href="./">biochaos.github.io/elevationOverlay</a>) and the
+<b>Elevation Band browser extension for RideWithGPS</b>. Last updated: 7 December 2026.</p>
+
+<p><b>In short: the developer collects no data.</b> There are no accounts, no analytics, no advertising, no tracking and no
+server run by the developer. Everything is computed in your browser.</p>
+
+<h2>What is stored, and where</h2>
+<ul>
+  <li><b>Extension:</b> your settings (elevation range, units, radius, circle center if you set one, colors, panel position)
+  are saved in your browser's <code>localStorage</code> for ridewithgps.com under the key <code>elevband-settings</code>.
+  They never leave your browser, and clearing site data removes them.</li>
+  <li><b>Web app:</b> the current view and settings live only in the page address (the part after <code>#</code>). Nothing is
+  stored on any server. If you use <i>Copy link</i> and share it, the link contains the map position and any center point you chose.</li>
+</ul>
+
+<h2>Network requests made by the software</h2>
+<p>To draw the overlay, your browser downloads elevation map tiles directly from third-party services. These services
+receive the tile coordinates of the area you are viewing (i.e. roughly which part of the world you are looking at), plus the
+standard information any web request carries (your IP address, browser type). The developer does not receive or see any of this.</p>
+<ul>
+  <li><b>Mapterhorn</b> (<code>tiles.mapterhorn.com</code>, served via Cloudflare) &ndash; default elevation data.
+  <a href="https://mapterhorn.com/privacy">Their privacy policy</a>.</li>
+  <li><b>AWS Terrain Tiles</b> (<code>s3.amazonaws.com/elevation-tiles-prod</code>) &ndash; alternative elevation data, only if you select it.</li>
+</ul>
+<p>The <b>web app</b> additionally requests base-map images from the provider you choose
+(OpenStreetMap, OpenTopoMap, or Esri World Imagery), and the page itself is hosted on GitHub Pages, which may keep ordinary
+server logs under <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.
+The <b>extension</b> does not load any base maps of its own; it draws on the map RideWithGPS already shows, and it does not read
+your routes, account, or anything else on the page beyond the map's position and zoom.</p>
+
+<h2>Optional features that use more data</h2>
+<ul>
+  <li><b>Place search (web app):</b> only when you press <i>Go</i>/Enter, the text you typed is sent to OpenStreetMap's
+  Nominatim service to find the place (<a href="https://osmfoundation.org/wiki/Privacy_Policy">OSMF privacy policy</a>).</li>
+  <li><b>My location (web app):</b> only when you press the button, and only after your browser asks for permission. The position
+  is used on your device to center the map and the radius circle. It is not sent to the developer or stored.</li>
+</ul>
+
+<h2>Permissions</h2>
+<p>The extension requests no browser permissions. It runs only on <code>ridewithgps.com</code> pages, where it adds a map layer
+and a small control panel. It does not read cookies or browsing history and does not communicate with the developer.</p>
+
+<h2>Changes and contact</h2>
+<p>If this policy changes, the date above will be updated. Questions or concerns: please open an issue at
+<a href="https://github.com/biochaos/elevationOverlay/issues">github.com/biochaos/elevationOverlay/issues</a>.</p>
+
+<p class="muted">Elevation Band is an independent project and is not affiliated with or endorsed by RideWithGPS.</p>
+</body>
+</html>

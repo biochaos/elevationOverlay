@@ -1,5 +1,7 @@
 # myElevation
 
+![Elevation band overlay with a radius limit](docs/screenshots/04-webapp.png)
+
 Highlights every area of the map within an elevation band, optionally limited to a radius around a chosen point.
 Fully client-side (Leaflet + TypeScript + Vite): elevation tiles are decoded in the browser, so nothing is precomputed.
 
@@ -34,6 +36,14 @@ adds an image source/layer (under the labels, above the base map) and re-renders
 Settings persist in `localStorage`. While "Set center..." is active, map clicks are intercepted so no route point is added.
 Because it relies on RWGPS page internals (React fiber lookup, a `_mapCol_` CSS-module class for panel placement) it may need
 updating if they change their front end. Shared code lives in `src/lib/` (`elevation.ts`, `region.ts`).
+
+## Packaging the extension
+```
+npm run pack:ext           # -> dist-ext/elevation-band-extension-v<version>.zip
+```
+The zip holds `manifest.json`, `content.js` and `icons/`; attach it to a GitHub release. Listing text and screenshots:
+[extension/README.md](extension/README.md). Privacy policy: [public/privacy.html](public/privacy.html), served at
+<https://biochaos.github.io/elevationOverlay/privacy.html>.
 
 ## Deploy (GitHub Pages)
 Push to `main` on GitHub, set Settings → Pages → Source: "GitHub Actions". `.github/workflows/deploy.yml` does the rest.

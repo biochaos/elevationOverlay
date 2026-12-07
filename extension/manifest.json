@@ -3,10 +3,23 @@
   "name": "Elevation Band for RideWithGPS",
   "version": "0.1.0",
   "description": "Highlights areas within an elevation band (and optional radius) on the RideWithGPS map.",
+  "minimum_chrome_version": "111",
+  "homepage_url": "https://github.com/biochaos/elevationOverlay",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "content_scripts": [
     {
-      "matches": ["https://ridewithgps.com/*", "https://*.ridewithgps.com/*"],
-      "js": ["content.js"],
+      "matches": [
+        "https://ridewithgps.com/*",
+        "https://*.ridewithgps.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_start",
       "world": "MAIN"
     }
