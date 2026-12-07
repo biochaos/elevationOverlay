@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Elevation band map</title>
+  </head>
+  <body>
+    <div id="map"></div>
+
+    <aside id="panel">
+      <h1>Elevation band</h1>
+
+      <div class="row">
+        <label>From <input id="min" type="number" step="any" /></label>
+        <label>to <input id="max" type="number" step="any" /></label>
+        <select id="unit"><option value="m">m</option><option value="ft">ft</option></select>
+      </div>
+
+      <fieldset>
+        <legend>Radius</legend>
+        <div class="row">
+          <label class="inline"><input id="radiusOn" type="checkbox" /> limit to</label>
+          <input id="radius" type="number" min="0" step="any" />
+          <select id="rUnit"><option value="km">km</option><option value="mi">mi</option></select>
+        </div>
+        <div class="row">
+          <button id="setCenter" type="button">Set center…</button>
+          <button id="locate" type="button">My location</button>
+        </div>
+        <div id="centerInfo" class="muted">No center set</div>
+      </fieldset>
+
+      <div class="row">
+        <input id="search" type="search" placeholder="Search a place…" />
+        <button id="searchBtn" type="button">Go</button>
+      </div>
+
+      <fieldset>
+        <legend>Display</legend>
+        <div class="row">
+          <label class="inline">Color <input id="color" type="color" /></label>
+          <label class="inline">Opacity <input id="opacity" type="range" min="0.1" max="1" step="0.05" /></label>
+        </div>
+        <div class="row"><label class="inline">Base map <select id="base"></select></label></div>
+        <div class="row"><label class="inline">Elevation data <select id="provider"></select></label></div>
+      </fieldset>
+
+      <div id="cursorInfo" class="muted">Hover the map to read elevation</div>
+      <button id="share" type="button">Copy link to this view</button>
+    </aside>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
