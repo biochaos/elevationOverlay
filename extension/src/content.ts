@@ -269,6 +269,19 @@ function mountPanel(m: MlMap) {
   syncPanel();
 }
 
+// RWGPS binds page-level hotkeys (map style, tools...). Registered at document_start so this capture
+// listener runs before theirs; swallowing the event doesn't stop the browser inserting the typed
+// character into our <input>, it only hides the keystroke from the page.
+for (const type of ['keydown', 'keyup', 'keypress'] as const) {
+  window.addEventListener(type, (e) => {
+    if (!host || !e.composedPath().includes(host)) return;
+    e.stopImmediatePropagation();
+    if (type === 'keydown' && (e as KeyboardEvent).key === 'Escape') {
+      if (picking) setPicking(false); // focus is still on the "Set center" button
+      else (e.target as HTMLElement).blur?.();
+    }
+  }, true);
+}
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && picking) setPicking(false); });
 
 // ---------- attach / re-attach ----------
