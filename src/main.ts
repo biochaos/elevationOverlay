@@ -278,15 +278,28 @@ async function search() {
 $('searchBtn').addEventListener('click', search);
 $('search').addEventListener('keydown', (e) => { if (e.key === 'Enter') search(); });
 
-// Elevation under cursor
+// Elevation under cursor: shown in a tooltip next to the pointer and in the panel
+const tip = document.createElement('div');
+tip.id = 'tip';
+$('map').appendChild(tip);
 let hoverTimer = 0;
+let hoverSeq = 0;
 map.on('mousemove', (e: L.LeafletMouseEvent) => {
+  tip.style.transform = `translate(${e.containerPoint.x + 14}px, ${e.containerPoint.y + 14}px)`;
   clearTimeout(hoverTimer);
   hoverTimer = window.setTimeout(async () => {
+    const seq = ++hoverSeq;
     const m = await lookupElevation(provider(), e.latlng.lat, e.latlng.lng, map.getZoom());
-    cursorInfo.textContent = m == null ? 'Elevation: n/a' : `Elevation at cursor: ${round(m)} m / ${round(m / M_PER_FT)} ft`;
-  }, 80);
+    if (seq !== hoverSeq) return; // a newer hover superseded this one
+    const txt = m == null ? 'n/a' : st.unit === 'ft' ? `${round(m / M_PER_FT)} ft` : `${round(m)} m`;
+    const both = m == null ? 'n/a' : `${round(m)} m / ${round(m / M_PER_FT)} ft`;
+    tip.textContent = txt;
+    tip.style.display = 'block';
+    cursorInfo.textContent = 'Elevation at cursor: ' + both;
+  }, 60);
 });
+map.on('mouseout', () => { clearTimeout(hoverTimer); hoverSeq++; tip.style.display = 'none'; });
+map.on('movestart zoomstart', () => { tip.style.display = 'none'; });
 
 // Share
 $('share').addEventListener('click', async () => {
