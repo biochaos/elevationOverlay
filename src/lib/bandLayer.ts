@@ -1,16 +1,8 @@
 import L from 'leaflet';
 import { getBestTile, Provider } from './elevation';
+import type { BandParams } from './region';
 
-export interface BandParams {
-  minM: number;
-  maxM: number;
-  /** [lat, lng] or null */
-  center: [number, number] | null;
-  /** meters, or null for unlimited */
-  radiusM: number | null;
-  /** '#rrggbb' */
-  color: string;
-}
+export type { BandParams };
 
 const EARTH_R = 6371008.8;
 const TILE = 256;

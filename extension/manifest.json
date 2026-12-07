@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Elevation Band for RideWithGPS",
+  "version": "0.1.0",
+  "description": "Highlights areas within an elevation band (and optional radius) on the RideWithGPS map.",
+  "content_scripts": [
+    {
+      "matches": ["https://ridewithgps.com/*", "https://*.ridewithgps.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    }
+  ]
+}

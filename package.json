@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:ext": "tsc --noEmit && vite build --config vite.ext.config.ts"
   },
   "dependencies": {
     "leaflet": "^1.9.4"

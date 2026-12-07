@@ -137,6 +137,10 @@ export function lngLatToWorld(lng: number, lat: number): [number, number] {
   return [fx, fy];
 }
 
+export function worldToLngLat(fx: number, fy: number): [number, number] {
+  return [fx * 360 - 180, (Math.atan(Math.sinh(Math.PI * (1 - 2 * fy))) * 180) / Math.PI];
+}
+
 /** Elevation in meters at a point, using the best tile at roughly this zoom. */
 export async function lookupElevation(p: Provider, lat: number, lng: number, zoom: number): Promise<number | null> {
   const z = Math.max(0, Math.min(Math.round(zoom), p.maxZoom));

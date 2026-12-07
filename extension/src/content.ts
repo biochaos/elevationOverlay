@@ -1,0 +1,303 @@
+import { PROVIDERS, worldToLngLat, lngLatToWorld } from '../../src/lib/elevation';
+import { BandParams, renderBandRegion } from '../../src/lib/region';
+import { findMap, MlMap } from './findMap';
+import { PANEL_CSS, PANEL_HTML } from './panel';
+
+const M_PER_FT = 0.3048;
+const M_PER_MI = 1609.344;
+const IMG_SRC = 'elevband-img';
+const IMG_LAYER = 'elevband-img-layer';
+const GEO_SRC = 'elevband-geo';
+const CIRCLE_LAYER = 'elevband-circle';
+const CENTER_LAYER = 'elevband-center';
+const STORE = 'elevband-settings';
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
+interface Settings {
+  on: boolean;
+  minM: number;
+  maxM: number;
+  unit: 'm' | 'ft';
+  rUnit: 'km' | 'mi';
+  radiusM: number;
+  radiusOn: boolean;
+  center: [number, number] | null;
+  color: string;
+  opacity: number;
+  provider: string;
+  collapsed: boolean;
+}
+const DEFAULTS: Settings = {
+  on: true, minM: 500, maxM: 1000, unit: 'm', rUnit: 'km', radiusM: 25000, radiusOn: false,
+  center: null, color: '#e8312f', opacity: 0.55, provider: 'mapterhorn', collapsed: true,
+};
+
+let st: Settings = { ...DEFAULTS };
+try { st = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORE) || '{}') }; } catch { /* keep defaults */ }
+const save = () => { try { localStorage.setItem(STORE, JSON.stringify(st)); } catch { /* ignore */ } };
+
+const provider = () => PROVIDERS.find((p) => p.id === st.provider) ?? PROVIDERS[0];
+const params = (): BandParams => ({
+  minM: st.minM, maxM: st.maxM, center: st.center,
+  radiusM: st.radiusOn && st.center ? st.radiusM : null, color: st.color,
+});
+
+// ---------- current map ----------
+let map: MlMap | null = null;
+let seq = 0;
+let currentUrl: string | null = null;
+let refreshTimer = 0;
+
+function firstSymbolLayer(m: MlMap): string | undefined {
+  return m.getStyle().layers.find((l) => l.type === 'symbol')?.id;
+}
+
+function circlePolygon(lat: number, lng: number, radiusM: number) {
+  const pts: [number, number][] = [];
+  const R = 6371008.8, d = radiusM / R, la = (lat * Math.PI) / 180, lo = (lng * Math.PI) / 180;
+  for (let i = 0; i <= 120; i++) {
+    const b = (i / 120) * 2 * Math.PI;
+    const la2 = Math.asin(Math.sin(la) * Math.cos(d) + Math.cos(la) * Math.sin(d) * Math.cos(b));
+    const lo2 = lo + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(la), Math.cos(d) - Math.sin(la) * Math.sin(la2));
+    pts.push([(lo2 * 180) / Math.PI, (la2 * 180) / Math.PI]);
+  }
+  return pts;
+}
+
+/** (Re)create our sources/layers; safe to call repeatedly (style swaps wipe them). */
+function ensureLayers(m: MlMap): boolean {
+  try {
+    if (!m.getSource(IMG_SRC)) {
+      m.addSource(IMG_SRC, { type: 'image', url: BLANK, coordinates: [[-1, 1], [1, 1], [1, -1], [-1, -1]] });
+      currentUrl = null;
+    }
+    if (!m.getLayer(IMG_LAYER)) {
+      m.addLayer(
+        { id: IMG_LAYER, type: 'raster', source: IMG_SRC,
+          paint: { 'raster-opacity': st.opacity, 'raster-fade-duration': 0 },
+          layout: { visibility: st.on ? 'visible' : 'none' } },
+        firstSymbolLayer(m),
+      );
+    }
+    if (!m.getSource(GEO_SRC)) m.addSource(GEO_SRC, { type: 'geojson', data: emptyGeo() });
+    if (!m.getLayer(CIRCLE_LAYER)) {
+      m.addLayer({ id: CIRCLE_LAYER, type: 'line', source: GEO_SRC, filter: ['==', '$type', 'LineString'],
+        paint: { 'line-color': '#222', 'line-width': 2, 'line-dasharray': [3, 2] } });
+    }
+    if (!m.getLayer(CENTER_LAYER)) {
+      m.addLayer({ id: CENTER_LAYER, type: 'circle', source: GEO_SRC, filter: ['==', '$type', 'Point'],
+        paint: { 'circle-radius': 7, 'circle-color': '#e8312f', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function emptyGeo() { return { type: 'FeatureCollection', features: [] as unknown[] }; }
+
+function updateGeo(m: MlMap) {
+  const src = m.getSource(GEO_SRC);
+  if (!src) return;
+  const features: unknown[] = [];
+  if (st.on && st.center) {
+    features.push({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [st.center[1], st.center[0]] } });
+    if (st.radiusOn) {
+      features.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: circlePolygon(st.center[0], st.center[1], st.radiusM) } });
+    }
+  }
+  src.setData({ type: 'FeatureCollection', features });
+}
+
+async function render(m: MlMap) {
+  const my = ++seq;
+  if (!st.on) return;
+  const src = m.getSource(IMG_SRC);
+  if (!src || typeof src.updateImage !== 'function') return;
+
+  const b = m.getBounds();
+  const [fxW, fyN] = lngLatToWorld(b.getWest(), Math.min(85.05, b.getNorth()));
+  let [fxE, fyS] = lngLatToWorld(b.getEast(), Math.max(-85.05, b.getSouth()));
+  let fxW2 = fxW;
+  if (fxE < fxW2) fxE += 1; // view spans the antimeridian
+  // margin so small pans don't expose uncovered edges before the re-render
+  const mx = (fxE - fxW2) * 0.25, my2 = (fyS - fyN) * 0.25;
+  const fx0 = fxW2 - mx, fx1 = fxE + mx;
+  const fy0 = Math.max(0, fyN - my2), fy1 = Math.min(1, fyS + my2);
+
+  const zoom = m.getZoom();
+  const ppw = 512 * 2 ** zoom; // css px per world width (MapLibre zoom is based on 512px tiles)
+  let W = Math.max(1, Math.round((fx1 - fx0) * ppw));
+  let H = Math.max(1, Math.round((fy1 - fy0) * ppw));
+  const k = Math.min(1, 2600 / Math.max(W, H));
+  W = Math.max(1, Math.round(W * k));
+  H = Math.max(1, Math.round(H * k));
+
+  const img = await renderBandRegion(
+    { fx0, fy0, fx1, fy1, width: W, height: H, tileZoom: Math.max(0, Math.min(20, Math.round(zoom + Math.log2(512 / provider().tileSize)))) },
+    params(), provider(), () => my !== seq,
+  );
+  if (!img || my !== seq) return;
+
+  const canvas = new OffscreenCanvas(W, H);
+  canvas.getContext('2d')!.putImageData(img, 0, 0);
+  const blob = await canvas.convertToBlob({ type: 'image/png' });
+  if (my !== seq) return;
+
+  const [wl, nl] = worldToLngLat(fx0, fy0);
+  const [el, sl] = worldToLngLat(fx1, fy1);
+  const url = URL.createObjectURL(blob);
+  try {
+    src.updateImage({ url, coordinates: [[wl, nl], [el, nl], [el, sl], [wl, sl]] });
+  } catch { URL.revokeObjectURL(url); return; }
+  const old = currentUrl;
+  currentUrl = url;
+  if (old) setTimeout(() => URL.revokeObjectURL(old), 3000);
+}
+
+function refresh(delay = 150) {
+  clearTimeout(refreshTimer);
+  refreshTimer = window.setTimeout(() => {
+    if (!map) return;
+    if (!ensureLayers(map)) return;
+    updateGeo(map);
+    map.setLayoutProperty(IMG_LAYER, 'visibility', st.on ? 'visible' : 'none');
+    map.setPaintProperty(IMG_LAYER, 'raster-opacity', st.opacity);
+    void render(map);
+  }, delay);
+}
+
+// ---------- panel ----------
+let host: HTMLElement | null = null;
+let root: ShadowRoot | null = null;
+const q = <T extends HTMLElement>(id: string) => root!.getElementById(id) as unknown as T;
+
+const eToUnit = (m: number) => (st.unit === 'ft' ? m / M_PER_FT : m);
+const eFromUnit = (v: number) => (st.unit === 'ft' ? v * M_PER_FT : v);
+const rToUnit = (m: number) => (st.rUnit === 'mi' ? m / M_PER_MI : m / 1000);
+const rFromUnit = (v: number) => (st.rUnit === 'mi' ? v * M_PER_MI : v * 1000);
+const round = (v: number, d = 0) => String(Math.round(v * 10 ** d) / 10 ** d);
+
+function syncPanel() {
+  if (!root) return;
+  (q('on') as HTMLInputElement).checked = st.on;
+  (q('unit') as HTMLSelectElement).value = st.unit;
+  (q('rUnit') as HTMLSelectElement).value = st.rUnit;
+  (q('min') as HTMLInputElement).value = round(eToUnit(st.minM));
+  (q('max') as HTMLInputElement).value = round(eToUnit(st.maxM));
+  (q('radius') as HTMLInputElement).value = round(rToUnit(st.radiusM), 2);
+  (q('radiusOn') as HTMLInputElement).checked = st.radiusOn;
+  (q('color') as HTMLInputElement).value = st.color;
+  (q('opacity') as HTMLInputElement).value = String(st.opacity);
+  (q('provider') as HTMLSelectElement).value = st.provider;
+  q('centerInfo').textContent = st.center ? `Center: ${st.center[0].toFixed(4)}, ${st.center[1].toFixed(4)}` : 'No center set';
+  q('box').classList.toggle('collapsed', st.collapsed);
+}
+
+function change(fn: () => void) { fn(); save(); syncPanel(); refresh(); }
+
+let picking = false;
+const swallow = (e: Event) => {
+  const t = e.target as Node;
+  if (!map || !map.getContainer().contains(t) || host?.contains(t)) return;
+  e.stopImmediatePropagation();
+  e.preventDefault();
+  if (e.type === 'click' && picking) {
+    const me = e as MouseEvent;
+    const r = map.getContainer().getBoundingClientRect();
+    const ll = map.unproject([me.clientX - r.left, me.clientY - r.top]);
+    setPicking(false);
+    change(() => { st.center = [ll.lat, ll.lng]; st.radiusOn = true; });
+  }
+};
+const SWALLOW_EVENTS = ['click', 'dblclick', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchstart', 'touchend'];
+function setPicking(on: boolean) {
+  picking = on;
+  for (const t of SWALLOW_EVENTS) (on ? window.addEventListener : window.removeEventListener).call(window, t, swallow, true);
+  if (map) map.getCanvas().style.cursor = on ? 'crosshair' : '';
+  const btn = root?.getElementById('setCenter');
+  if (btn) { btn.classList.toggle('active', on); btn.textContent = on ? 'Click the map…' : 'Set center…'; }
+}
+
+function mountPanel(m: MlMap) {
+  const container = m.getContainer();
+  // The map element spans the whole window and the app's sidebars overlay it; the
+  // "_mapCol_" element is the visible part of the map. (CSS-module class, so match loosely.)
+  const parent = document.querySelector<HTMLElement>('[class*="_mapCol_"]') ?? container;
+  if (host && host.isConnected && parent.contains(host)) return;
+  host?.remove();
+  host = document.createElement('div');
+  host.id = 'elevband-host';
+  host.style.cssText = 'position:absolute;top:46px;left:10px;z-index:20;';
+  root = host.attachShadow({ mode: 'open' });
+  root.innerHTML = `<style>${PANEL_CSS}</style>${PANEL_HTML}`;
+  parent.appendChild(host);
+  // keep map gestures from firing when interacting with the panel
+  for (const t of ['mousedown', 'dblclick', 'wheel', 'touchstart', 'pointerdown', 'click']) host.addEventListener(t, (e) => e.stopPropagation());
+
+  for (const p of PROVIDERS) (q('provider') as HTMLSelectElement).add(new Option(p.name, p.id));
+  q('head').addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest('label')) return;
+    change(() => { st.collapsed = !st.collapsed; });
+  });
+  q('on').addEventListener('change', () => change(() => { st.on = (q('on') as HTMLInputElement).checked; }));
+  // update state live while typing, without rewriting the field being edited
+  const readBand = () => {
+    const lo = parseFloat((q('min') as HTMLInputElement).value), hi = parseFloat((q('max') as HTMLInputElement).value);
+    if (Number.isFinite(lo)) st.minM = eFromUnit(lo);
+    if (Number.isFinite(hi)) st.maxM = eFromUnit(hi);
+    save();
+    refresh();
+  };
+  for (const id of ['min', 'max']) q(id).addEventListener('input', readBand);
+  q('unit').addEventListener('change', () => change(() => { st.unit = (q('unit') as HTMLSelectElement).value as Settings['unit']; }));
+  q('rUnit').addEventListener('change', () => change(() => { st.rUnit = (q('rUnit') as HTMLSelectElement).value as Settings['rUnit']; }));
+  q('radius').addEventListener('input', () => {
+    const v = parseFloat((q('radius') as HTMLInputElement).value);
+    if (Number.isFinite(v) && v > 0) { st.radiusM = rFromUnit(v); save(); refresh(); }
+  });
+  q('radiusOn').addEventListener('change', () => change(() => { st.radiusOn = (q('radiusOn') as HTMLInputElement).checked; }));
+  q('color').addEventListener('input', () => change(() => { st.color = (q('color') as HTMLInputElement).value; }));
+  q('opacity').addEventListener('input', () => { st.opacity = parseFloat((q('opacity') as HTMLInputElement).value); save(); refresh(0); });
+  q('provider').addEventListener('change', () => change(() => { st.provider = (q('provider') as HTMLSelectElement).value; }));
+  q('setCenter').addEventListener('click', () => setPicking(!picking));
+  q('mapCenter').addEventListener('click', () => {
+    const c = m.getCenter();
+    change(() => { st.center = [c.lat, c.lng]; st.radiusOn = true; });
+  });
+  q('clearCenter').addEventListener('click', () => change(() => { st.center = null; st.radiusOn = false; }));
+  syncPanel();
+}
+
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && picking) setPicking(false); });
+
+// ---------- attach / re-attach ----------
+function attach(m: MlMap) {
+  map = m;
+  mountPanel(m);
+  const onMove = () => refresh(120);
+  const onStyle = () => {
+    if (!m.getSource(IMG_SRC) || !m.getLayer(IMG_LAYER)) refresh(50);
+  };
+  m.on('moveend', onMove);
+  m.on('styledata', onStyle);
+  ensureLayers(m);
+  refresh(0);
+}
+
+function tick() {
+  const el = document.querySelector<HTMLElement>('.maplibregl-map');
+  if (!el) return;
+  if (map && map.getContainer() === el && el.isConnected) {
+    if (host && !host.isConnected) mountPanel(map);
+    return;
+  }
+  const m = findMap(el);
+  if (m) attach(m);
+}
+
+// handle for debugging from the devtools console
+(window as any).__elevband = { get map() { return map; }, get settings() { return st; } };
+
+setInterval(tick, 1500);
+tick();
