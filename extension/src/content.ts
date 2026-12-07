@@ -25,12 +25,12 @@ interface Settings {
   opacity: number;
   provider: string;
   collapsed: boolean;
-  /** panel position [left, top] in px relative to the visible map area */
-  pos: [number, number] | null;
+  /** panel position [left, top] in viewport px; null = default spot over the map */
+  vpos: [number, number] | null;
 }
 const DEFAULTS: Settings = {
   on: true, minM: 500, maxM: 1000, unit: 'm', rUnit: 'km', radiusM: 25000, radiusOn: false,
-  center: null, color: '#e8312f', opacity: 0.55, provider: 'mapterhorn', collapsed: true, pos: null,
+  center: null, color: '#e8312f', opacity: 0.55, provider: 'mapterhorn', collapsed: true, vpos: null,
 };
 
 let st: Settings = { ...DEFAULTS };
@@ -185,6 +185,7 @@ function syncPanel() {
   (q('provider') as HTMLSelectElement).value = st.provider;
   q('centerInfo').textContent = st.center ? `Center: ${st.center[0].toFixed(4)}, ${st.center[1].toFixed(4)}` : 'No center set';
   q('box').classList.toggle('collapsed', st.collapsed);
+  placePanel(host!.offsetLeft, host!.offsetTop, false); // size changed: stay inside the window
 }
 
 function change(fn: () => void) { fn(); save(); syncPanel(); refresh(); }
@@ -221,32 +222,30 @@ function visibleCenter(m: MlMap): { lat: number; lng: number } {
   return m.unproject([r.left + r.width / 2 - c.left, r.top + r.height / 2 - c.top]);
 }
 
-/** Move the panel, keeping it inside the visible map area; optionally persist the position. */
+/** Move the panel (position: fixed, so anywhere on the page); keeps it inside the window and optionally persists. */
 function placePanel(left: number, top: number, persist: boolean) {
   if (!host) return;
-  const parent = host.parentElement;
-  const maxL = parent ? Math.max(0, parent.clientWidth - host.offsetWidth) : left;
-  const maxT = parent ? Math.max(0, parent.clientHeight - host.offsetHeight) : top;
-  const l = Math.min(Math.max(0, left), maxL), t = Math.min(Math.max(0, top), maxT);
+  const maxL = Math.max(0, window.innerWidth - host.offsetWidth);
+  const maxT = Math.max(0, window.innerHeight - host.offsetHeight);
+  const l = Math.round(Math.min(Math.max(0, left), maxL)), t = Math.round(Math.min(Math.max(0, top), maxT));
   host.style.left = l + 'px';
   host.style.top = t + 'px';
-  if (persist) { st.pos = [l, t]; save(); }
+  if (persist) { st.vpos = [l, t]; save(); }
 }
 
 function mountPanel(m: MlMap) {
-  const container = m.getContainer();
-  // The map element spans the whole window and the app's sidebars overlay it; the
-  // "_mapCol_" element is the visible part of the map. (CSS-module class, so match loosely.)
-  const parent = document.querySelector<HTMLElement>('[class*="_mapCol_"]') ?? container;
-  if (host && host.isConnected && parent.contains(host)) return;
+  if (host && host.isConnected) return;
   host?.remove();
   host = document.createElement('div');
   host.id = 'elevband-host';
-  host.style.cssText = 'position:absolute;top:46px;left:10px;z-index:20;';
-  placePanel(st.pos?.[0] ?? 10, st.pos?.[1] ?? 46, false);
+  host.style.cssText = 'position:fixed;top:0;left:0;z-index:10000;';
   root = host.attachShadow({ mode: 'open' });
   root.innerHTML = `<style>${PANEL_CSS}</style>${PANEL_HTML}`;
-  parent.appendChild(host);
+  document.body.appendChild(host);
+  // default spot: just under the fullscreen button in the visible map column
+  const col = document.querySelector<HTMLElement>('[class*="_mapCol_"]');
+  const cr = (col ?? m.getContainer()).getBoundingClientRect();
+  placePanel(st.vpos?.[0] ?? cr.left + 10, st.vpos?.[1] ?? cr.top + 46, false);
   // keep map gestures from firing when interacting with the panel
   for (const t of ['mousedown', 'dblclick', 'wheel', 'touchstart', 'pointerdown', 'click']) host.addEventListener(t, (e) => e.stopPropagation());
 
@@ -337,6 +336,7 @@ function attach(m: MlMap) {
 
 function tick() {
   const el = document.querySelector<HTMLElement>('.maplibregl-map');
+  if (host) host.style.display = el ? '' : 'none'; // the app is a SPA: hide the panel on pages without a map
   if (!el) return;
   if (map && map.getContainer() === el && el.isConnected) {
     if (host && !host.isConnected) mountPanel(map);
