@@ -12,8 +12,6 @@ const CIRCLE_LAYER = 'elevband-circle';
 const STORE = 'elevband-settings';
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
-interface PanelPos { r: boolean; b: boolean; x: number; y: number }
-
 interface Settings {
   on: boolean;
   minM: number;
@@ -27,9 +25,8 @@ interface Settings {
   opacity: number;
   provider: string;
   collapsed: boolean;
-  /** panel placement: anchored to the nearer window edge on each axis, `x`/`y` = distance from that edge in px.
-   *  null = default spot over the map */
-  vpos: PanelPos | null;
+  /** panel top-left as a fraction [x, y] of the window size (so it scales on resize); null = default spot over the map */
+  vpos: [number, number] | null;
 }
 const DEFAULTS: Settings = {
   on: true, minM: 500, maxM: 1000, unit: 'm', rUnit: 'km', radiusM: 25000, radiusOn: false,
@@ -38,13 +35,13 @@ const DEFAULTS: Settings = {
 
 let st: Settings = { ...DEFAULTS };
 try { st = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORE) || '{}') }; } catch { /* keep defaults */ }
-// earlier builds stored [x, y] (px, then window fractions); convert to edge-anchored placement
-if (Array.isArray(st.vpos)) {
-  const [a, b] = st.vpos as unknown as [number, number];
-  const l = a <= 1 ? a * window.innerWidth : a, t = b <= 1 ? b * window.innerHeight : b;
-  st.vpos = { r: l + 75 > window.innerWidth / 2, b: t + 20 > window.innerHeight / 2, x: 0, y: 0 };
-  st.vpos.x = st.vpos.r ? Math.max(0, window.innerWidth - l - 150) : l;
-  st.vpos.y = st.vpos.b ? Math.max(0, window.innerHeight - t - 40) : t;
+// older builds stored viewport pixels, or an edge-anchored {r,b,x,y}; convert to window fractions
+if (st.vpos && !Array.isArray(st.vpos)) {
+  const v = st.vpos as unknown as { r: boolean; b: boolean; x: number; y: number };
+  const l = v.r ? window.innerWidth - v.x - 150 : v.x, t = v.b ? window.innerHeight - v.y - 40 : v.y;
+  st.vpos = [Math.max(0, l) / window.innerWidth, Math.max(0, t) / window.innerHeight];
+} else if (st.vpos && (st.vpos[0] > 1 || st.vpos[1] > 1)) {
+  st.vpos = [st.vpos[0] / window.innerWidth, st.vpos[1] / window.innerHeight];
 }
 const save = () => { try { localStorage.setItem(STORE, JSON.stringify(st)); } catch { /* ignore */ } };
 
@@ -196,7 +193,7 @@ function syncPanel() {
   (q('provider') as HTMLSelectElement).value = st.provider;
   q('centerInfo').textContent = st.center ? `Center: ${st.center[0].toFixed(4)}, ${st.center[1].toFixed(4)}` : 'No center set';
   q('box').classList.toggle('collapsed', st.collapsed);
-  applyPanelPos(host!.offsetLeft, host!.offsetTop); // size changed: keep the anchored edge fixed
+  placePanel(host!.offsetLeft, host!.offsetTop, false); // size changed: stay inside the window
 }
 
 function change(fn: () => void) { fn(); save(); syncPanel(); refresh(); }
@@ -243,23 +240,13 @@ function placePanel(left: number, top: number, persist: boolean) {
   const l = Math.round(Math.min(Math.max(0, left), maxL)), t = Math.round(Math.min(Math.max(0, top), maxT));
   host.style.left = l + 'px';
   host.style.top = t + 'px';
-  if (persist) {
-    const w = host.offsetWidth, h = host.offsetHeight;
-    const r = l + w / 2 > window.innerWidth / 2, b = t + h / 2 > window.innerHeight / 2;
-    st.vpos = { r, b, x: r ? window.innerWidth - l - w : l, y: b ? window.innerHeight - t - h : t };
-    save();
-  }
+  if (persist) { st.vpos = [l / window.innerWidth, t / window.innerHeight]; save(); }
 }
 
-/** Position from the saved edge anchoring (or the given default px), clamped to the window. */
+/** Position from the saved window fractions (or the given default px), clamped to the window. */
 function applyPanelPos(defLeft: number, defTop: number) {
-  const v = st.vpos;
-  if (!host || !v) return placePanel(defLeft, defTop, false);
-  placePanel(
-    v.r ? window.innerWidth - v.x - host.offsetWidth : v.x,
-    v.b ? window.innerHeight - v.y - host.offsetHeight : v.y,
-    false,
-  );
+  if (st.vpos) placePanel(st.vpos[0] * window.innerWidth, st.vpos[1] * window.innerHeight, false);
+  else placePanel(defLeft, defTop, false);
 }
 
 function mountPanel(m: MlMap) {

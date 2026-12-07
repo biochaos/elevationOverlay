@@ -27,7 +27,7 @@ Adds the same elevation-band overlay (with radius + click-to-set-center) to the 
 npm run build:ext          # writes extension/content.js
 ```
 Then in Chrome/Edge: `chrome://extensions` -> Developer mode -> **Load unpacked** -> select the `extension/` folder.
-Open <https://ridewithgps.com/routes/new>; an "Elevation band" panel appears at the top-left of the map. Click its title to expand/collapse; drag the title to move it anywhere on the page (navbar, sidebars...) - the position is remembered and anchored to the nearer window edge, so it keeps its distance from that edge when you resize.
+Open <https://ridewithgps.com/routes/new>; an "Elevation band" panel appears at the top-left of the map. Click its title to expand/collapse; drag the title to move it anywhere on the page (navbar, sidebars...) - the position is remembered.
 
 How it works: RWGPS draws with MapLibre GL. A content script (page context) finds the live map instance through React internals,
 adds an image source/layer (under the labels, above the base map) and re-renders it from the elevation tiles on every pan/zoom.
