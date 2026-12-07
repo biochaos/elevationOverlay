@@ -25,7 +25,7 @@ interface Settings {
   opacity: number;
   provider: string;
   collapsed: boolean;
-  /** panel position [left, top] in viewport px; null = default spot over the map */
+  /** panel top-left as a fraction [x, y] of the window size (so it scales on resize); null = default spot over the map */
   vpos: [number, number] | null;
 }
 const DEFAULTS: Settings = {
@@ -35,6 +35,8 @@ const DEFAULTS: Settings = {
 
 let st: Settings = { ...DEFAULTS };
 try { st = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORE) || '{}') }; } catch { /* keep defaults */ }
+// earlier builds stored viewport pixels; convert to window fractions
+if (st.vpos && (st.vpos[0] > 1 || st.vpos[1] > 1)) st.vpos = [st.vpos[0] / window.innerWidth, st.vpos[1] / window.innerHeight];
 const save = () => { try { localStorage.setItem(STORE, JSON.stringify(st)); } catch { /* ignore */ } };
 
 const provider = () => PROVIDERS.find((p) => p.id === st.provider) ?? PROVIDERS[0];
@@ -191,6 +193,8 @@ function syncPanel() {
 function change(fn: () => void) { fn(); save(); syncPanel(); refresh(); }
 
 let picking = false;
+let dragging = false;
+window.addEventListener('resize', () => { if (host && !dragging) applyPanelPos(host.offsetLeft, host.offsetTop); });
 const swallow = (e: Event) => {
   const t = e.target as Node;
   if (!map || !map.getContainer().contains(t) || host?.contains(t)) return;
@@ -230,7 +234,13 @@ function placePanel(left: number, top: number, persist: boolean) {
   const l = Math.round(Math.min(Math.max(0, left), maxL)), t = Math.round(Math.min(Math.max(0, top), maxT));
   host.style.left = l + 'px';
   host.style.top = t + 'px';
-  if (persist) { st.vpos = [l, t]; save(); }
+  if (persist) { st.vpos = [l / window.innerWidth, t / window.innerHeight]; save(); }
+}
+
+/** Position from the saved window fractions (or the given default px), clamped to the window. */
+function applyPanelPos(defLeft: number, defTop: number) {
+  if (st.vpos) placePanel(st.vpos[0] * window.innerWidth, st.vpos[1] * window.innerHeight, false);
+  else placePanel(defLeft, defTop, false);
 }
 
 function mountPanel(m: MlMap) {
@@ -245,7 +255,7 @@ function mountPanel(m: MlMap) {
   // default spot: just under the fullscreen button in the visible map column
   const col = document.querySelector<HTMLElement>('[class*="_mapCol_"]');
   const cr = (col ?? m.getContainer()).getBoundingClientRect();
-  placePanel(st.vpos?.[0] ?? cr.left + 10, st.vpos?.[1] ?? cr.top + 46, false);
+  applyPanelPos(cr.left + 10, cr.top + 46);
   // keep map gestures from firing when interacting with the panel
   for (const t of ['mousedown', 'dblclick', 'wheel', 'touchstart', 'pointerdown', 'click']) host.addEventListener(t, (e) => e.stopPropagation());
 
@@ -264,11 +274,13 @@ function mountPanel(m: MlMap) {
     const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
     if (!drag.moved && Math.hypot(dx, dy) < 4) return;
     drag.moved = true;
+    dragging = true;
     placePanel(drag.ox + dx, drag.oy + dy, false);
   });
   head.addEventListener('pointerup', () => {
     if (drag?.moved) { justDragged = true; placePanel(host!.offsetLeft, host!.offsetTop, true); }
     drag = null;
+    dragging = false;
   });
   head.addEventListener('click', (e) => {
     if (justDragged) { justDragged = false; return; }
@@ -340,7 +352,7 @@ function tick() {
   if (!el) return;
   if (map && map.getContainer() === el && el.isConnected) {
     if (host && !host.isConnected) mountPanel(map);
-    else if (host) placePanel(host.offsetLeft, host.offsetTop, false); // re-clamp after window resizes
+    else if (host && !dragging) applyPanelPos(host.offsetLeft, host.offsetTop);
     return;
   }
   const m = findMap(el);
