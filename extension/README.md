@@ -2,6 +2,8 @@
 
 *Unofficial - not affiliated with or endorsed by RideWithGPS.*
 
+[![Downloads](https://img.shields.io/github/downloads/biochaos/elevationOverlay/total?label=downloads)](https://github.com/biochaos/elevationOverlay/releases/latest)
+
 **See at a glance where the terrain sits between two elevations** - right on the RideWithGPS route planner map.
 
 Planning a ride that stays below 1,500 m? Hunting for the 6,000-8,000 ft foothill band near home? Want to know what is

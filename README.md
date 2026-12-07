@@ -1,5 +1,9 @@
 # myElevation
 
+[![Downloads](https://img.shields.io/github/downloads/biochaos/elevationOverlay/total?label=extension%20downloads)](https://github.com/biochaos/elevationOverlay/releases)
+[![Latest release](https://img.shields.io/github/v/release/biochaos/elevationOverlay)](https://github.com/biochaos/elevationOverlay/releases/latest)
+[![License: AGPL-3.0](https://img.shields.io/github/license/biochaos/elevationOverlay)](LICENSE)
+
 ![Elevation band overlay with a radius limit](docs/screenshots/04-webapp.png)
 
 Highlights every area of the map within an elevation band, optionally limited to a radius around a chosen point.
