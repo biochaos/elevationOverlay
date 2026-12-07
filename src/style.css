@@ -25,3 +25,7 @@ button.active { background: #ffd54a; }
 #panel label.inline:has(select) { width: 100%; }
 #panel label.inline select { flex: 1; min-width: 0; }
 #panel input[type=range] { width: 90px; }
+
+.pin div { width: 20px; height: 20px; margin: 2px; background: #e8312f; border: 2px solid #fff; border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg); box-shadow: 0 1px 5px rgba(0,0,0,.5); }
+.pin div::after { content: ''; position: absolute; top: 7px; left: 7px; width: 6px; height: 6px; background: #fff; border-radius: 50%; }

@@ -1,12 +1,9 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './style.css';
-import markerIcon from 'leaflet/dist/images/marker-icon.png';
-import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
-import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 
-// Vite doesn't resolve Leaflet's default icon paths; point them at bundled assets.
-L.Icon.Default.mergeOptions({ iconUrl: markerIcon, iconRetinaUrl: markerIcon2x, shadowUrl: markerShadow });
+// CSS-drawn pin: avoids Leaflet's default PNG icons, whose paths break under bundlers.
+const pinIcon = L.divIcon({ className: 'pin', html: '<div></div>', iconSize: [24, 32], iconAnchor: [12, 32] });
 import { PROVIDERS, lookupElevation } from './lib/elevation';
 import { BandParams, createBandLayer } from './lib/bandLayer';
 
@@ -110,7 +107,8 @@ function saveState() {
 const st = loadState();
 
 // ---------- map ----------
-const map = L.map('map', { center: [st.view[0], st.view[1]], zoom: st.view[2], minZoom: 2, worldCopyJump: true });
+const map = L.map('map', { center: [st.view[0], st.view[1]], zoom: st.view[2], minZoom: 2, worldCopyJump: true,
+  zoomSnap: 0.25, zoomDelta: 0.5, wheelPxPerZoomLevel: 150 });
 
 let baseLayer: L.TileLayer;
 function setBase(id: string) {
@@ -153,7 +151,7 @@ function refreshCenterGraphics() {
     return;
   }
   if (!marker) {
-    marker = L.marker(st.center, { draggable: true }).addTo(map);
+    marker = L.marker(st.center, { draggable: true, icon: pinIcon }).addTo(map);
     marker.on('dragend', () => {
       const p = marker!.getLatLng();
       setCenter([p.lat, p.lng]);
