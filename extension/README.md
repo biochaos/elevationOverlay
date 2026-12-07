@@ -44,6 +44,7 @@ Mapterhorn (or AWS). See the [privacy policy](https://biochaos.github.io/elevati
 - The overlay re-renders after each pan or zoom, so newly revealed edges are briefly blank while dragging.
 - Elevation data is a terrain model: it does not include bridges, tunnels or buildings.
 
-Part of the [elevationOverlay](https://github.com/biochaos/elevationOverlay) project, which also has a standalone web app.
+Part of the [elevationOverlay](https://github.com/biochaos/elevationOverlay) project, which also has a standalone web app you can
+use without installing anything: **[Access the web app](https://biochaos.github.io/elevationOverlay/)**.
 
 Licensed under the [AGPL-3.0](../LICENSE). Copyright (C) 2026 biochaos.
