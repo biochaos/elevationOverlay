@@ -219,6 +219,15 @@ function setPicking(on: boolean) {
   if (btn) { btn.classList.toggle('active', on); btn.textContent = on ? 'Click the map…' : 'Set center…'; }
 }
 
+/** Center of the part of the map the user can actually see (RWGPS's map element extends under its sidebars). */
+function visibleCenter(m: MlMap): { lat: number; lng: number } {
+  const col = document.querySelector<HTMLElement>('[class*="_mapCol_"]');
+  if (!col) return m.getCenter();
+  const r = col.getBoundingClientRect();
+  const c = m.getContainer().getBoundingClientRect();
+  return m.unproject([r.left + r.width / 2 - c.left, r.top + r.height / 2 - c.top]);
+}
+
 function mountPanel(m: MlMap) {
   const container = m.getContainer();
   // The map element spans the whole window and the app's sidebars overlay it; the
@@ -262,7 +271,8 @@ function mountPanel(m: MlMap) {
   q('provider').addEventListener('change', () => change(() => { st.provider = (q('provider') as HTMLSelectElement).value; }));
   q('setCenter').addEventListener('click', () => setPicking(!picking));
   q('mapCenter').addEventListener('click', () => {
-    const c = m.getCenter();
+    if (!map) return;
+    const c = visibleCenter(map);
     change(() => { st.center = [c.lat, c.lng]; st.radiusOn = true; });
   });
   q('clearCenter').addEventListener('click', () => change(() => { st.center = null; st.radiusOn = false; }));
