@@ -301,6 +301,13 @@ map.on('mousemove', (e: L.LeafletMouseEvent) => {
 map.on('mouseout', () => { clearTimeout(hoverTimer); hoverSeq++; tip.style.display = 'none'; });
 map.on('movestart zoomstart', () => { tip.style.display = 'none'; });
 
+// Collapse panel
+$('collapse').addEventListener('click', () => {
+  const c = $('panel').classList.toggle('collapsed');
+  $('collapse').innerHTML = c ? '+' : '&#8211;';
+  $('collapse').setAttribute('aria-label', c ? 'Expand panel' : 'Collapse panel');
+});
+
 // Share
 $('share').addEventListener('click', async () => {
   saveState();

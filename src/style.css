@@ -1,34 +1,99 @@
-html, body { margin: 0; height: 100%; font: 14px/1.4 system-ui, sans-serif; }
-#map { position: absolute; inset: 0; }
-#map.picking { cursor: crosshair; }
-#panel {
-  position: absolute; z-index: 1000; top: 10px; right: 10px; width: 270px; max-height: calc(100% - 20px);
-  overflow: auto; box-sizing: border-box; padding: 10px 12px; background: rgba(255,255,255,.95);
-  border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,.3); color: #222;
+:root {
+  --bg: rgba(255, 255, 255, .88);
+  --fg: #1c1e21;
+  --muted: #6b7280;
+  --line: rgba(0, 0, 0, .1);
+  --field: #fff;
+  --accent: #2563eb;
+  --accent-fg: #fff;
+  --hover: rgba(0, 0, 0, .05);
 }
-#panel h1 { font-size: 16px; margin: 0 0 8px; }
-.row { display: flex; gap: 6px; align-items: center; margin: 6px 0; flex-wrap: wrap; }
-.row input[type=number], .row input[type=search] { width: 70px; min-width: 0; flex: 1; }
-.row input[type=search] { width: 100px; }
-label.inline { display: flex; gap: 4px; align-items: center; }
-fieldset { border: 1px solid #ccc; border-radius: 6px; margin: 8px 0; padding: 4px 8px; }
-legend { padding: 0 4px; font-size: 12px; color: #555; }
-button { cursor: pointer; }
-button.active { background: #ffd54a; }
-.muted { color: #666; font-size: 12px; }
-#share { width: 100%; margin-top: 6px; }
-@media (max-width: 600px) { #panel { width: auto; left: 10px; max-height: 45%; top: auto; bottom: 10px; } }
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: rgba(28, 30, 34, .88);
+    --fg: #e7e9ee;
+    --muted: #9aa3b2;
+    --line: rgba(255, 255, 255, .12);
+    --field: #2a2d33;
+    --accent: #4f8cff;
+    --hover: rgba(255, 255, 255, .08);
+  }
+}
 
-#panel select { max-width: 100%; }
-#panel .row > label { min-width: 0; }
-#panel { overflow-x: hidden; }
-#panel label.inline:has(select) { width: 100%; }
-#panel label.inline select { flex: 1; min-width: 0; }
-#panel input[type=range] { width: 90px; }
+html, body { margin: 0; height: 100%; font: 14px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+#map { position: absolute; inset: 0; }
+#map.picking, #map.picking .leaflet-grab { cursor: crosshair; }
 
+#panel {
+  position: absolute; z-index: 1000; top: 12px; right: 12px; width: 280px; max-height: calc(100% - 24px);
+  overflow: auto; box-sizing: border-box; padding: 12px 14px 14px;
+  background: var(--bg); color: var(--fg);
+  backdrop-filter: blur(12px) saturate(1.4); -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 30px rgba(0, 0, 0, .22);
+}
+#panel header { display: flex; align-items: center; justify-content: space-between; }
+#panel h1 { font-size: 15px; font-weight: 650; letter-spacing: .01em; margin: 0; }
+#panel.collapsed #panelBody { display: none; }
+#panel.collapsed { width: auto; }
+
+section { margin-top: 14px; }
+section h2 {
+  margin: 0 0 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+}
+
+.grid { display: flex; align-items: center; gap: 6px; }
+.dash { color: var(--muted); }
+.btns { display: flex; gap: 6px; margin-top: 8px; }
+.btns button { flex: 1; }
+.field { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0; }
+.field > span { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.field select { flex: 1; min-width: 0; max-width: 150px; }
+
+input, select, button {
+  font: inherit; color: inherit; box-sizing: border-box; border-radius: 8px;
+}
+input[type=number], input[type=search], select {
+  height: 32px; padding: 0 8px; background: var(--field); border: 1px solid var(--line); min-width: 0;
+}
+input[type=number] { width: 0; flex: 1; }
+input[type=search] { flex: 1; }
+select { padding-right: 4px; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+button {
+  height: 32px; padding: 0 12px; cursor: pointer; background: var(--field); border: 1px solid var(--line);
+  transition: background .15s, border-color .15s;
+}
+button:hover { background: var(--hover); }
+button.primary { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
+button.primary:hover { filter: brightness(1.1); background: var(--accent); }
+button.wide { width: 100%; margin-top: 10px; }
+button.active { background: #ffd54a; color: #222; border-color: transparent; }
+button.icon { width: 28px; height: 28px; padding: 0; border-radius: 50%; border-color: transparent; background: transparent; font-size: 18px; line-height: 1; }
+button.icon:hover { background: var(--hover); }
+
+/* toggle switch */
+label.switch { display: flex; align-items: center; gap: 8px; cursor: pointer; white-space: nowrap; }
+label.switch input { appearance: none; width: 34px; height: 20px; margin: 0; border-radius: 10px; background: var(--line);
+  position: relative; cursor: pointer; transition: background .2s; flex: none; }
+label.switch input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); transition: transform .2s; }
+label.switch input:checked { background: var(--accent); }
+label.switch input:checked::after { transform: translateX(14px); }
+
+input[type=color] { width: 44px; height: 28px; padding: 2px; border: 1px solid var(--line); background: var(--field); cursor: pointer; }
+input[type=range] { flex: 1; max-width: 150px; accent-color: var(--accent); }
+
+.muted { color: var(--muted); font-size: 12px; margin-top: 8px; }
+#cursorInfo { margin-top: 12px; }
+
+@media (max-width: 600px) {
+  #panel { width: auto; left: 12px; top: auto; bottom: 12px; max-height: 50%; }
+}
+
+/* markers / tooltip */
 .pin div { width: 20px; height: 20px; margin: 2px; background: #e8312f; border: 2px solid #fff; border-radius: 50% 50% 50% 0;
-  transform: rotate(-45deg); box-shadow: 0 1px 5px rgba(0,0,0,.5); }
+  transform: rotate(-45deg); box-shadow: 0 1px 5px rgba(0, 0, 0, .5); }
 .pin div::after { content: ''; position: absolute; top: 7px; left: 7px; width: 6px; height: 6px; background: #fff; border-radius: 50%; }
-
 #tip { display: none; position: absolute; left: 0; top: 0; z-index: 900; pointer-events: none; padding: 2px 6px;
-  background: rgba(0,0,0,.75); color: #fff; border-radius: 4px; font-size: 12px; white-space: nowrap; }
+  background: rgba(0, 0, 0, .75); color: #fff; border-radius: 4px; font-size: 12px; white-space: nowrap; }

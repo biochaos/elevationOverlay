@@ -9,45 +9,55 @@
     <div id="map"></div>
 
     <aside id="panel">
-      <h1>Elevation band</h1>
+      <header>
+        <h1>Elevation band</h1>
+        <button id="collapse" type="button" class="icon" aria-label="Collapse panel" title="Collapse">&#8211;</button>
+      </header>
 
-      <div class="row">
-        <label>From <input id="min" type="number" step="any" /></label>
-        <label>to <input id="max" type="number" step="any" /></label>
-        <select id="unit"><option value="m">m</option><option value="ft">ft</option></select>
+      <div id="panelBody">
+        <section>
+          <h2>Elevation range</h2>
+          <div class="grid">
+            <input id="min" type="number" step="any" aria-label="Minimum elevation" />
+            <span class="dash">&ndash;</span>
+            <input id="max" type="number" step="any" aria-label="Maximum elevation" />
+            <select id="unit" aria-label="Elevation unit"><option value="m">m</option><option value="ft">ft</option></select>
+          </div>
+        </section>
+
+        <section>
+          <h2>Radius</h2>
+          <div class="grid">
+            <label class="switch"><input id="radiusOn" type="checkbox" /><span>Limit to</span></label>
+            <input id="radius" type="number" min="0" step="any" aria-label="Radius" />
+            <select id="rUnit" aria-label="Radius unit"><option value="km">km</option><option value="mi">mi</option></select>
+          </div>
+          <div class="btns">
+            <button id="setCenter" type="button">Set center&hellip;</button>
+            <button id="locate" type="button">My location</button>
+          </div>
+          <div id="centerInfo" class="muted">No center set</div>
+        </section>
+
+        <section>
+          <h2>Find place</h2>
+          <div class="grid search">
+            <input id="search" type="search" placeholder="Search a place&hellip;" />
+            <button id="searchBtn" type="button" class="primary">Go</button>
+          </div>
+        </section>
+
+        <section>
+          <h2>Display</h2>
+          <div class="field"><span>Color</span><input id="color" type="color" /></div>
+          <div class="field"><span>Opacity</span><input id="opacity" type="range" min="0.1" max="1" step="0.05" /></div>
+          <div class="field"><span>Base map</span><select id="base"></select></div>
+          <div class="field"><span>Elevation data</span><select id="provider"></select></div>
+        </section>
+
+        <div id="cursorInfo" class="muted">Hover the map to read elevation</div>
+        <button id="share" type="button" class="primary wide">Copy link to this view</button>
       </div>
-
-      <fieldset>
-        <legend>Radius</legend>
-        <div class="row">
-          <label class="inline"><input id="radiusOn" type="checkbox" /> limit to</label>
-          <input id="radius" type="number" min="0" step="any" />
-          <select id="rUnit"><option value="km">km</option><option value="mi">mi</option></select>
-        </div>
-        <div class="row">
-          <button id="setCenter" type="button">Set center…</button>
-          <button id="locate" type="button">My location</button>
-        </div>
-        <div id="centerInfo" class="muted">No center set</div>
-      </fieldset>
-
-      <div class="row">
-        <input id="search" type="search" placeholder="Search a place…" />
-        <button id="searchBtn" type="button">Go</button>
-      </div>
-
-      <fieldset>
-        <legend>Display</legend>
-        <div class="row">
-          <label class="inline">Color <input id="color" type="color" /></label>
-          <label class="inline">Opacity <input id="opacity" type="range" min="0.1" max="1" step="0.05" /></label>
-        </div>
-        <div class="row"><label class="inline">Base map <select id="base"></select></label></div>
-        <div class="row"><label class="inline">Elevation data <select id="provider"></select></label></div>
-      </fieldset>
-
-      <div id="cursorInfo" class="muted">Hover the map to read elevation</div>
-      <button id="share" type="button">Copy link to this view</button>
     </aside>
 
     <script type="module" src="/src/main.ts"></script>
