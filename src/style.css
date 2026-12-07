@@ -97,3 +97,6 @@ input[type=range] { flex: 1; max-width: 150px; accent-color: var(--accent); }
 .pin div::after { content: ''; position: absolute; top: 7px; left: 7px; width: 6px; height: 6px; background: #fff; border-radius: 50%; }
 #tip { display: none; position: absolute; left: 0; top: 0; z-index: 900; pointer-events: none; padding: 2px 6px;
   background: rgba(0, 0, 0, .75); color: #fff; border-radius: 4px; font-size: 12px; white-space: nowrap; }
+
+.foot { text-align: center; margin-top: 10px; }
+.foot a { color: inherit; }

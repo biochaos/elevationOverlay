@@ -47,3 +47,11 @@ The zip holds `manifest.json`, `content.js` and `icons/`; attach it to a GitHub 
 
 ## Deploy (GitHub Pages)
 Push to `main` on GitHub, set Settings → Pages → Source: "GitHub Actions". `.github/workflows/deploy.yml` does the rest.
+
+## License
+Copyright (C) 2026 biochaos. Licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only).
+If you modify this software and run it as a network service, the AGPL requires you to offer your modified source to its users.
+
+Third-party: [Leaflet](https://leafletjs.com) (BSD-2-Clause) is bundled in the web app. Map and elevation data come from
+OpenStreetMap contributors, OpenTopoMap, Esri, [Mapterhorn](https://mapterhorn.com/attribution) and Mapzen/AWS Terrain Tiles under
+their own terms; see the attributions shown on the map.

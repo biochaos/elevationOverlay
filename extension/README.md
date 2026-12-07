@@ -43,3 +43,5 @@ Mapterhorn (or AWS). See the [privacy policy](https://biochaos.github.io/elevati
 - Elevation data is a terrain model: it does not include bridges, tunnels or buildings.
 
 Part of the [elevationOverlay](https://github.com/biochaos/elevationOverlay) project, which also has a standalone web app.
+
+Licensed under the [AGPL-3.0](../LICENSE). Copyright (C) 2026 biochaos.
