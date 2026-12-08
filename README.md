@@ -76,7 +76,8 @@ elevation lies in your range.
 - **Elevation:** [Mapterhorn](https://mapterhorn.com) by default (30 m worldwide, down to about 1 m where open lidar data exists), or
   AWS/Mapzen Terrain Tiles (about 30 m). Providers are listed in `src/lib/elevation.ts`.
 - **Base maps (web app):** OpenStreetMap, OpenTopoMap, Esri World Imagery.
-- No accounts, no analytics, nothing is sent to the author. Details: [privacy policy](https://biochaos.github.io/elevationOverlay/privacy.html).
+- No accounts or ads. The extension sends nothing to the author; the web app counts page views with the privacy-friendly
+  [GoatCounter](https://www.goatcounter.com) (no cookies; the map position in the address is not sent). Details: [privacy policy](https://biochaos.github.io/elevationOverlay/privacy.html).
 
 Found a bug or have an idea? Please [open an issue](https://github.com/biochaos/elevationOverlay/issues).
 Maintainers: see [docs/MAINTAINING.md](docs/MAINTAINING.md) for releases and deployment.
